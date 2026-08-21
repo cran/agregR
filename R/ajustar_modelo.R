@@ -44,13 +44,13 @@ ajustar_modelo <- function(bd,
   }
 
   # Seleção de configurações do modelo
-  # total_dias usa min(bd$dia) em vez de data_inicio para que as estimativas
+  # total_dias usa min(bd$final_coleta) em vez de data_inicio para que as estimativas
   # sejam ancoradas na primeira pesquisa disponível no período, em vez de par-
   # tirem de um valor arbitrário como 50%
   if (modelo == "Vi\u00e9s Relativo sem Pesos") {
 
-    dados_stan <- list(n_dias = as.integer(bd$dia - min(bd$dia) + 1),
-                       total_dias = as.integer(data_fim - min(bd$dia)) + 1,
+    dados_stan <- list(n_dias = as.integer(bd$final_coleta - min(bd$final_coleta) + 1),
+                       total_dias = as.integer(data_fim - min(bd$final_coleta)) + 1,
                        n_pesquisas = nrow(bd),
                        n_institutos = n_distinct(bd$instituto_num),
                        n_metodologias = n_distinct(bd$metodologia_num),
@@ -68,16 +68,14 @@ ajustar_modelo <- function(bd,
                        mu_priori = config_prioris$mu_priori,
                        sd_mu_priori = config_prioris$sd_mu_priori,
                        omega_eta_priori = config_prioris$omega_eta_priori,
-                       sd_omega_eta_priori = config_prioris$sd_omega_eta_priori,
                        nu_priori = config_prioris$nu_priori,
                        sd_nu_priori = config_prioris$sd_nu_priori,
-                       omega_zeta_priori = config_prioris$omega_zeta_priori,
-                       sd_omega_zeta_priori = config_prioris$sd_omega_zeta_priori)
+                       omega_zeta_priori = config_prioris$omega_zeta_priori)
 
   } else if (modelo == "Vi\u00e9s Relativo com Pesos") {
 
-    dados_stan <- list(n_dias = as.integer(bd$dia - min(bd$dia) + 1),
-                       total_dias = as.integer(data_fim - min(bd$dia)) + 1,
+    dados_stan <- list(n_dias = as.integer(bd$final_coleta - min(bd$final_coleta) + 1),
+                       total_dias = as.integer(data_fim - min(bd$final_coleta)) + 1,
                        n_pesquisas = nrow(bd),
                        n_institutos = n_distinct(bd$instituto_num),
                        n_metodologias = n_distinct(bd$metodologia_num),
@@ -96,16 +94,14 @@ ajustar_modelo <- function(bd,
                        mu_priori = config_prioris$mu_priori,
                        sd_mu_priori = config_prioris$sd_mu_priori,
                        omega_eta_priori = config_prioris$omega_eta_priori,
-                       sd_omega_eta_priori = config_prioris$sd_omega_eta_priori,
                        nu_priori = config_prioris$nu_priori,
                        sd_nu_priori = config_prioris$sd_nu_priori,
-                       omega_zeta_priori = config_prioris$omega_zeta_priori,
-                       sd_omega_zeta_priori = config_prioris$sd_omega_zeta_priori)
+                       omega_zeta_priori = config_prioris$omega_zeta_priori)
 
   } else if (modelo == "Vi\u00e9s Emp\u00edrico") {
 
-    dados_stan <- list(n_dias = as.integer(bd$dia - min(bd$dia) + 1),
-                       total_dias = as.integer(data_fim - min(bd$dia)) + 1,
+    dados_stan <- list(n_dias = as.integer(bd$final_coleta - min(bd$final_coleta) + 1),
+                       total_dias = as.integer(data_fim - min(bd$final_coleta)) + 1,
                        n_pesquisas = nrow(bd),
                        n_institutos = n_distinct(bd$instituto_num),
                        n_metodologias = n_distinct(bd$metodologia_num),
@@ -124,11 +120,9 @@ ajustar_modelo <- function(bd,
                        mu_priori = config_prioris$mu_priori,
                        sd_mu_priori = config_prioris$sd_mu_priori,
                        omega_eta_priori = config_prioris$omega_eta_priori,
-                       sd_omega_eta_priori = config_prioris$sd_omega_eta_priori,
                        nu_priori = config_prioris$nu_priori,
                        sd_nu_priori = config_prioris$sd_nu_priori,
-                       omega_zeta_priori = config_prioris$omega_zeta_priori,
-                       sd_omega_zeta_priori = config_prioris$sd_omega_zeta_priori)
+                       omega_zeta_priori = config_prioris$omega_zeta_priori)
 
   } else if (modelo == "Retrospectivo") {
 
@@ -145,13 +139,6 @@ ajustar_modelo <- function(bd,
     # brancos/nulos, pois a base histórica de pesquisas do Poder360 apenas inclui
     # as intenções de voto nominais.
 
-    cli_alert_warning(paste("Para fazer a an\u00e1lise retrospectiva, este modelo",
-                            "depende dos resultados da elei\u00e7\u00e3o. Ele usa",
-                            "esses resultados para calcular vieses precisos, auxiliando",
-                            "o diagn\u00f3stico dos outros modelos."))
-
-    cli_alert_warning("Atualizaremos os dados assim que estiverem dispon\u00edveis.")
-
     # Usar ler_csv para flexibilidade (URL ou local/extdata)
     caminho_resultado_atual <- if (is.null(config_agregador$resultado_eleicao_atual)) "resultado_eleicao_atual.csv" else config_agregador$resultado_eleicao_atual
 
@@ -163,8 +150,8 @@ ajustar_modelo <- function(bd,
       mutate(resultado = round(votos_recebidos / total_votos, 4)) |>
       pull(resultado)
 
-    dados_stan <- list(n_dias = as.integer(bd$dia - min(bd$dia) + 1),
-                       total_dias = as.integer(data_fim - min(bd$dia)) + 1,
+    dados_stan <- list(n_dias = as.integer(bd$final_coleta - min(bd$final_coleta) + 1),
+                       total_dias = as.integer(data_fim - min(bd$final_coleta)) + 1,
                        n_pesquisas = nrow(bd),
                        n_institutos = n_distinct(bd$instituto_num),
                        n_metodologias = n_distinct(bd$metodologia_num),
@@ -184,24 +171,21 @@ ajustar_modelo <- function(bd,
                        mu_priori = config_prioris$mu_priori,
                        sd_mu_priori = config_prioris$sd_mu_priori,
                        omega_eta_priori = config_prioris$omega_eta_priori,
-                       sd_omega_eta_priori = config_prioris$sd_omega_eta_priori,
                        nu_priori = config_prioris$nu_priori,
                        sd_nu_priori = config_prioris$sd_nu_priori,
-                       omega_zeta_priori = config_prioris$omega_zeta_priori,
-                       sd_omega_zeta_priori = config_prioris$sd_omega_zeta_priori)
+                       omega_zeta_priori = config_prioris$omega_zeta_priori)
 
   } else if (modelo == "Naive") {
 
-    dados_stan <- list(n_dias = as.integer(bd$dia - min(bd$dia) + 1),
-                       total_dias = as.integer(data_fim - min(bd$dia)) + 1,
+    dados_stan <- list(n_dias = as.integer(bd$final_coleta - min(bd$final_coleta) + 1),
+                       total_dias = as.integer(data_fim - min(bd$final_coleta)) + 1,
                        n_pesquisas = nrow(bd),
                        percentual = bd$percentual_pesquisa,
                        sigma = bd$ep,
                        # Hiperparâmetros
                        mu_priori = config_prioris$mu_priori,
                        sd_mu_priori = config_prioris$sd_mu_priori,
-                       omega_eta_priori = config_prioris$omega_eta_priori,
-                       sd_omega_eta_priori = config_prioris$sd_omega_eta_priori)
+                       omega_eta_priori = config_prioris$omega_eta_priori)
 
   } else {
 
@@ -225,13 +209,13 @@ ajustar_modelo <- function(bd,
   # Extração das intenções de voto estimadas e junção com base de pesquisas
   sumario_votos <- modelo_bruto$summary("mu", ~quantile(.x, probs = c(0.025, 0.5, 0.975)))
 
-  votos_estimados <- tibble(dia = seq.Date(min(bd$dia), data_fim, by = "day"),
+  votos_estimados <- tibble(final_coleta = seq.Date(min(bd$final_coleta), data_fim, by = "day"),
                             li = round(sumario_votos$`2.5%`, 4),
                             mediana = round(sumario_votos$`50%`, 4),
                             ls = round(sumario_votos$`97.5%`, 4),
                             percentual_estimado = scales::label_percent(1)(mediana)) |>
-    left_join(bd, by = "dia") |>
-    arrange(dia)
+    left_join(bd, by = "final_coleta") |>
+    arrange(final_coleta)
 
   # Modelo Naive termina aqui
   if (modelo == "Naive") {

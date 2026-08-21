@@ -60,9 +60,8 @@
 #'      \item \emph{Default values}: \eqn{\mu} starts with a flat prior of N(0.5, 0.5), allowing data to quickly dominate inference.
 #'   }
 #'   \item \code{omega_eta_priori}: Prior mean for the level volatility (\eqn{\omega_\eta}).
-#'   \item \code{sd_omega_eta_priori}: Prior uncertainty for the level volatility.
 #'   \itemize{
-#'      \item \emph{Default values}: With \code{omega_eta_priori = 0.002} and \code{sd_omega_eta_priori = 0.0001}, the model assumes a **baseline drift** of approx. \eqn{\pm 2} percentage points over a month (\eqn{1.96 \times \sqrt{30} \times 0.002 \approx 0.02}).
+#'      \item \emph{Default values}: With \code{omega_eta_priori = 0.002}, the model assumes a **baseline drift** of approx. \eqn{\pm 2} percentage points over a month (\eqn{1.96 \times \sqrt{30} \times 0.002 \approx 0.02}).
 #'      \item \emph{Higher values}: The latent vote (\eqn{\mu}) can jump more from one day to the next. The model adapts more quickly to new polls but becomes more "jittery".
 #'      \item \emph{Lower values}: The model assumes the public opinion level is more stable over time, resulting in smoother curves.
 #'   }
@@ -76,9 +75,8 @@
 #'      \item \emph{Default values}: With \code{nu_priori = 0} and \code{sd_nu_priori = 0.001}, the model expects an initial trend within \eqn{\pm 0.2} percentage points per day (\eqn{1.96 \times 0.001 \approx 0.002}).
 #'   }
 #'   \item \code{omega_zeta_priori}: Prior mean for the trend volatility (\eqn{\omega_\zeta}).
-#'   \item \code{sd_omega_zeta_priori}: Prior uncertainty for the trend volatility.
 #'   \itemize{
-#'      \item \emph{Default values}: With \code{omega_zeta_priori = 0} and \code{sd_omega_zeta_priori = 0.00001}, the model assumes a linear evolution, allowing the trend to shift rapidly (accelerations) only under strong evidence.
+#'      \item \emph{Default values}: With \code{omega_zeta_priori = 0.00001}, the model assumes a linear evolution, allowing the trend to shift rapidly (accelerations) only under strong evidence.
 #'      \item \emph{Higher values:} The trend (\eqn{\nu}) can change direction or magnitude rapidly.
 #'      \item \emph{Lower values:} The trend is assumed to be more constant over time (more linear evolution).
 #'   }
@@ -164,7 +162,7 @@ rodar_agregador <- function(bd = NULL,
   if (!requireNamespace("cmdstanr", quietly = TRUE)) {
 
     cli_abort(c("O pacote {.pkg cmdstanr} \u00e9 necess\u00e1rio para rodar esta fun\u00e7\u00e3o.",
-                "i" = "Instale-o com {.code install.packages('cmdstanr', repos = 'https://mc-stan.org/r-packages/')}.",
+                "i" = "Instale-o com {.code install.packages('cmdstanr', repos = c('https://stan-dev.r-universe.dev', 'https://cloud.r-project.org'))}.",
                 "i" = "Ou consulte {.url https://mc-stan.org/cmdstanr/}."))
 
   }
@@ -254,6 +252,22 @@ rodar_agregador <- function(bd = NULL,
 
     cli_abort(c("Modelo {.val {modelo}} inv\u00e1lido.",
                 "i" = "Escolha entre os modelos: {.val {modelos_validos}}"))
+
+  }
+
+  # Gatilho para liberar o modelo retrospectivo somente após tivermos os
+  # resultados das eleições
+  if (modelo == "Retrospectivo") {
+    
+    gatilho_retrospectivo <- ler_csv(config_agregador$resultado_eleicao_atual)
+    
+    # Verificar se o arquivo de resutados oficiais está vazio
+    if (is.null(gatilho_retrospectivo) || nrow(gatilho_retrospectivo) == 0) {
+
+      cli_abort(c("O modelo Retrospectivo requer os resultados oficiais da elei\u00e7\u00e3o.", 
+                  "i" = "O pacote ser\u00e1 atualizado assim que eles estiverem dispon\u00edveis."))
+
+    }
 
   }
 

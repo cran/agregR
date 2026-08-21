@@ -33,6 +33,8 @@
 #' @importFrom stringr str_to_title
 #' @importFrom lubridate year month
 #' @importFrom ragg agg_png
+#' @importFrom ggrepel geom_text_repel
+
 grafico_agregador <- function(bd,
                               salvar = FALSE,
                               config_grafico = configurar_grafico(),
@@ -68,15 +70,15 @@ grafico_agregador <- function(bd,
   # Adaptar subtítulo ao modelo
   if (bd$nome_modelo == "Vi\u00e9s Relativo sem Pesos") {
 
-    subtitulo_grafico <- "Estimativa das inten\u00e7\u00f5es de voto ajustada pelo vi\u00e9s dos institutos"
+    subtitulo_grafico <- "Estimativas com ajustes para o vi\u00e9s dos institutos"
 
   } else if (bd$nome_modelo == "Vi\u00e9s Relativo com Pesos") {
 
-    subtitulo_grafico <- "Estimativa das inten\u00e7\u00f5es de voto ponderada pelo erro dos institutos na elei\u00e7\u00e3o passada"
+    subtitulo_grafico <- "Estimativas ponderadas pelo erro dos institutos na elei\u00e7\u00e3o passada"
 
   } else if (bd$nome_modelo == "Vi\u00e9s Emp\u00edrico") {
 
-    subtitulo_grafico <- "Estimativa das inten\u00e7\u00f5es de voto compensada pelo erro dos institutos na elei\u00e7\u00e3o passada"
+    subtitulo_grafico <- "Estimativas com compensa\u00e7\u00e3o pelo erro dos institutos na elei\u00e7\u00e3o passada"
 
   } else if (bd$nome_modelo == "Retrospectivo") {
 
@@ -84,18 +86,15 @@ grafico_agregador <- function(bd,
 
   } else if (bd$nome_modelo == "Naive") {
 
-    subtitulo_grafico <- "Estimativa das inten\u00e7\u00f5es de voto sem ajustes"
+    subtitulo_grafico <- "Estimativa das inten\u00e7\u00f5es de voto"
 
   }
 
   # 2. Gráfico ----------------------------------------------------------------
   p <- bd$votos_estimados |>
-    ggplot(aes(x = dia,
+    ggplot(aes(x = final_coleta,
                y = mediana)) +
     # Definição dos geoms
-    geom_line(aes(color = candidatura),
-              lineend = "round",
-              linewidth = 1.5) +
     geom_ribbon(aes(ymin = li,
                     ymax = ls,
                     fill = candidatura),
@@ -104,19 +103,30 @@ grafico_agregador <- function(bd,
                    color = candidatura,
                    shape = metodologia),
                size = 2,
-               alpha = .8,
+               alpha = .6,
                na.rm = TRUE) +
-    geom_text(data = bd$votos_estimados |>
-                group_by(candidatura) |>
-                slice_max(dia, n = 1, with_ties = FALSE),
-              aes(label = percentual_estimado,
-                  color = candidatura),
-              size = 6,
-              family = config_grafico$fonte,
-              fontface = "bold",
-              hjust = -.25,
-              show.legend = FALSE) +
-    coord_cartesian(clip = "off") + # percentuais podem passar a borda do gráfico
+    geom_line(aes(color = candidatura),
+              lineend = "round",
+              linewidth = 1.5) +
+    geom_text_repel(data = bd$votos_estimados |>
+                      group_by(candidatura) |>
+                      slice_max(final_coleta, n = 1, with_ties = FALSE),
+                    aes(label = percentual_estimado,
+                        color = candidatura),
+                    size = 6,
+                    family = config_grafico$fonte,
+                    fontface = "bold",
+                    hjust = 0,
+                    direction = "y",
+                    segment.color = NA,
+                    point.padding = NA,
+                    box.padding = 0.1, # distância entre rótulos
+                    nudge_x = 7, # rótulos 7 "dias" à direita da borda do gráfico
+                    xlim = c(-Inf, Inf), # tirar limites do gráfico para incluir rótulos
+                    ylim = c(-Inf, Inf),
+                    show.legend = FALSE) +
+    coord_cartesian(xlim = c(min(bd$votos_estimados$final_coleta), max(bd$votos_estimados$final_coleta)),
+                    clip = "off") + # ggplot não corta percentuais que passam a borda do gráfico
     # Legendas
     scale_fill_manual(values = unlist(config_grafico$cores_candidaturas)) +
     scale_colour_manual(values = unlist(config_grafico$cores_candidaturas)) +
@@ -128,12 +138,11 @@ grafico_agregador <- function(bd,
     scale_y_continuous(expand = expansion(mult = c(.02, .02)),
                        labels = scales::label_percent(1)) +
     scale_x_date(expand = expansion(mult = c(.025, 0)),
-                 limits = c(min(bd$votos_estimados$dia), max(bd$votos_estimados$dia)),
                  date_breaks = "1 month",
                  labels = \(x) {
                    if_else(is.na(lag(x)) | year(lag(x)) != year(x),
-                           paste0(str_to_title(month(x, label = TRUE)), "\n", year(x)),
-                           paste0(str_to_title(month(x, label = TRUE))))
+                           paste0(mes_ptbr(x, abreviado = TRUE), "\n", year(x)),
+                           mes_ptbr(x, abreviado = TRUE))
                  }) +
     # Rótulos
     labs(title = titulo_grafico,
@@ -141,9 +150,9 @@ grafico_agregador <- function(bd,
          caption = paste("Estimativas baseadas em",
                          n_distinct(na.omit(bd$votos_estimados$pesquisa_id)),
                          "pesquisas publicadas entre",
-                         str_to_title(format(min(bd$votos_estimados$dia), "%B/%y")),
+                         formatar_data_ptbr(min(bd$votos_estimados$final_coleta)),
                          "e",
-                         str_to_title(format(max(bd$votos_estimados$dia), "%B/%y")),
+                         formatar_data_ptbr(max(bd$votos_estimados$final_coleta)),
                          "| Modelo:",
                          bd$nome_modelo,
                          "\nInstitutos:",

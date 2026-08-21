@@ -5,12 +5,45 @@
 \alias{configurar_prioris}
 \title{Configuration for Statistical Models}
 \usage{
-configurar_prioris(nome = "Viés Relativo com Pesos", ...)
+configurar_prioris(
+  nome = NULL,
+  mu_priori = NULL,
+  sd_mu_priori = NULL,
+  omega_eta_priori = NULL,
+  nu_priori = NULL,
+  sd_nu_priori = NULL,
+  omega_zeta_priori = NULL,
+  delta_priori = NULL,
+  sd_delta_priori = NULL,
+  tau_priori = NULL,
+  sd_tau_priori = NULL,
+  ...
+)
 }
 \arguments{
-\item{nome}{Name of the model. Options: "Viés Relativo com Pesos", "Viés Relativo sem Pesos", "Viés Empírico", "Retrospectivo" and "Naive".}
+\item{nome}{Name of the model. If NULL, inherits the model used in \code{rodar_agregador()}.}
 
-\item{...}{Named arguments to override default hyperparameters (e.g., \code{sd_tau_priori = 0.05}).}
+\item{mu_priori}{Prior mean for the latent vote share at \eqn{t=1}. See "Priors Details" section.}
+
+\item{sd_mu_priori}{Prior uncertainty for the initial latent vote.}
+
+\item{omega_eta_priori}{Prior mean for the level volatility (\eqn{\omega_\eta}).}
+
+\item{nu_priori}{Prior mean for the initial trend (daily growth rate).}
+
+\item{sd_nu_priori}{Prior uncertainty for the initial trend.}
+
+\item{omega_zeta_priori}{Prior mean for the trend volatility (\eqn{\omega_\zeta}).}
+
+\item{delta_priori}{Mean expected bias for institutes.}
+
+\item{sd_delta_priori}{Scale of the bias prior.}
+
+\item{tau_priori}{Mean expected magnitude of errors not explained by sampling or house effects.}
+
+\item{sd_tau_priori}{Prior uncertainty for non-sampling error.}
+
+\item{...}{Additional arguments to override default hyperparameters.}
 }
 \value{
 A list of model parameters.
@@ -35,9 +68,8 @@ Recommended reading: \url{https://github.com/stan-dev/stan/wiki/prior-choice-rec
 \item \emph{Default values}: \eqn{\mu} starts with a flat prior of N(0.5, 0.5), allowing data to quickly dominate inference.
 }
 \item \code{omega_eta_priori}: Prior mean for the level volatility (\eqn{\omega_\eta}).
-\item \code{sd_omega_eta_priori}: Prior uncertainty for the level volatility.
 \itemize{
-\item \emph{Default values}: With \code{omega_eta_priori = 0.002} and \code{sd_omega_eta_priori = 0.0001}, the model assumes a \strong{baseline drift} of approx. \eqn{\pm 2} percentage points over a month (\eqn{1.96 \times \sqrt{30} \times 0.002 \approx 0.02}).
+\item \emph{Default values}: With \code{omega_eta_priori = 0.002}, the model assumes a \strong{baseline drift} of approx. \eqn{\pm 2} percentage points over a month (\eqn{1.96 \times \sqrt{30} \times 0.002 \approx 0.02}).
 \item \emph{Higher values}: The latent vote (\eqn{\mu}) can jump more from one day to the next. The model adapts more quickly to new polls but becomes more "jittery".
 \item \emph{Lower values}: The model assumes the public opinion level is more stable over time, resulting in smoother curves.
 }
@@ -51,9 +83,8 @@ Recommended reading: \url{https://github.com/stan-dev/stan/wiki/prior-choice-rec
 \item \emph{Default values}: With \code{nu_priori = 0} and \code{sd_nu_priori = 0.001}, the model expects an initial trend within \eqn{\pm 0.2} percentage points per day (\eqn{1.96 \times 0.001 \approx 0.002}).
 }
 \item \code{omega_zeta_priori}: Prior mean for the trend volatility (\eqn{\omega_\zeta}).
-\item \code{sd_omega_zeta_priori}: Prior uncertainty for the trend volatility.
 \itemize{
-\item \emph{Default values}: With \code{omega_zeta_priori = 0} and \code{sd_omega_zeta_priori = 0.00001}, the model assumes a linear evolution, allowing the trend to shift rapidly (accelerations) only under strong evidence.
+\item \emph{Default values}: With \code{omega_zeta_priori = 0.00001}, the model assumes a linear evolution, allowing the trend to shift rapidly (accelerations) only under strong evidence.
 \item \emph{Higher values:} The trend (\eqn{\nu}) can change direction or magnitude rapidly.
 \item \emph{Lower values:} The trend is assumed to be more constant over time (more linear evolution).
 }
@@ -79,6 +110,51 @@ Recommended reading: \url{https://github.com/stan-dev/stan/wiki/prior-choice-rec
 \item \emph{Higher values:} The model treats polls as less precise, widening the credible intervals of the latent state.
 \item \emph{Lower values:} The model trusts polling precision more, leading to tighter intervals and potentially more sensitivity to outliers.
 }
+}
+}
+
+\section{Model Defaults}{
+
+Each model has a specific set of default priors.
+
+\strong{Viés Relativo com Pesos (Default)}
+\itemize{
+\item \code{mu_priori = 0.5}, \code{sd_mu_priori = 0.5}, \code{omega_eta_priori = 0.002}
+\item \code{nu_priori = 0}, \code{sd_nu_priori = 0.001}, \code{omega_zeta_priori = 0.00001}
+\item \code{delta_priori = 0}, \code{sd_delta_priori = 0.02}
+\item \code{sd_tau_priori = 0.02}
+\item \emph{Not applicable:} \code{tau_priori} (model uses empirical values)
+}
+
+\strong{Viés Relativo sem Pesos}
+\itemize{
+\item \code{mu_priori = 0.5}, \code{sd_mu_priori = 0.5}, \code{omega_eta_priori = 0.002}
+\item \code{nu_priori = 0}, \code{sd_nu_priori = 0.001}, \code{omega_zeta_priori = 0.00001}
+\item \code{delta_priori = 0}, \code{sd_delta_priori = 0.02}
+\item \code{tau_priori = 0.02}, \code{sd_tau_priori = 0.02}
+}
+
+\strong{Viés Empírico}
+\itemize{
+\item \code{mu_priori = 0.5}, \code{sd_mu_priori = 0.5}, \code{omega_eta_priori = 0.002}
+\item \code{nu_priori = 0}, \code{sd_nu_priori = 0.001}, \code{omega_zeta_priori = 0.00001}
+\item \code{sd_delta_priori = 0.02}
+\item \code{sd_tau_priori = 0.02}
+\item \emph{Not applicable:} \code{delta_priori} and \code{tau_priori} (model uses empirical values for both)
+}
+
+\strong{Retrospectivo}
+\itemize{
+\item \code{mu_priori = 0.5}, \code{sd_mu_priori = 0.5}, \code{omega_eta_priori = 0.002}
+\item \code{nu_priori = 0}, \code{sd_nu_priori = 0.001}, \code{omega_zeta_priori = 0.00001}
+\item \code{delta_priori = 0}, \code{sd_delta_priori = 0.02}
+\item \code{tau_priori = 0.02}, \code{sd_tau_priori = 0.02}
+}
+
+\strong{Naive}
+\itemize{
+\item \code{mu_priori = 0.5}, \code{sd_mu_priori = 0.5}, \code{omega_eta_priori = 0.002}
+\item \emph{Not applicable:} \code{nu_priori}, \code{sd_nu_priori}, \code{omega_zeta_priori}, \code{delta_priori}, \code{sd_delta_priori}, \code{tau_priori}, \code{sd_tau_priori}
 }
 }
 
